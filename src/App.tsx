@@ -342,8 +342,8 @@ function NotFoundPage() {
 export default function App() {
   const pathname = usePathname();
 
-  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
-    return <DashboardApp pathname={pathname} />;
+  if (pathname === '/' || pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
+    return <DashboardApp pathname={pathname === '/' ? '/dashboard' : pathname} />;
   }
 
   const caseSlug = pathname.startsWith('/cases/') ? pathname.replace('/cases/', '') : '';

@@ -3,13 +3,13 @@ import App from './App';
 import { capabilities, cases, profile } from './data/portfolio';
 
 describe('AI PM portfolio', () => {
-  it('keeps the original homepage and renders a separate dashboard homepage', () => {
+  it('renders the dashboard homepage at the root and keeps the dashboard route working', () => {
     window.history.pushState({}, '', '/');
-    const original = render(<App />);
+    const root = render(<App />);
 
-    expect(original.container.querySelector('.app-shell')).toBeInTheDocument();
-    expect(original.container.querySelector('.dashboard-shell')).not.toBeInTheDocument();
-    original.unmount();
+    expect(root.container.querySelector('.dashboard-shell')).toBeInTheDocument();
+    expect(root.container.querySelector('.app-shell')).not.toBeInTheDocument();
+    root.unmount();
 
     window.history.pushState({}, '', '/dashboard');
     const dashboard = render(<App />);
