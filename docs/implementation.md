@@ -61,7 +61,15 @@
 - 示例保留姓名、身份证号和签署日期占位符，不包含真实个人敏感信息。
 - 真实 Coze 工作流诊断通过；下一步只需完成本地页面链路验证。
 
+### 2026-07-12 EdgeOne 504 修复
+
+- 线上证据：同步 Cloud Function 等待 Coze 完整结果时返回 `504 CLOUD_FUNCTION_INVOCATION_TIMEOUT`。
+- 平台约束：EdgeOne Node Cloud Functions 单次执行上限为 120 秒，继续提高 `maxDuration` 无效。
+- 架构修复：POST 使用 Coze `is_async: true` 启动任务并返回 `execute_id`；前端每 2.5 秒调用 GET 查询运行记录，最多等待 5 分钟。
+- 安全与容错：校验执行 ID，区分 Running、Success、Fail，保留结构化输出解析和 Markdown 降级。
+- 自动验证：26 项测试与生产构建通过；等待部署后的真实长合同验证。
+
 ## Recommended next step
 
-1. 在原 PowerShell 会话再次执行 `npm run test:coze`，根据新增的类型信息确认输出；若仍失败，发布 Coze 当前草稿后重试。
-2. 诊断通过后执行 `npm run dev:edgeone -- --skip-env-sync --port 4180` 完成本地页面联调，再提交并部署。
+1. 提交并部署异步轮询修复。
+2. 在线加载《独家直播经纪合作协议》，确认请求不再在 120 秒时返回 504，并最终显示结构化报告。

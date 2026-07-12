@@ -8,11 +8,20 @@
 ## Architecture overview
 
 ```mermaid
-flowchart LR
-  U[访客浏览器] --> P[React 双栏工作台]
-  P --> F[EdgeOne Cloud Function]
-  F --> C[Coze 已发布工作流]
-  C --> F --> P
+sequenceDiagram
+  participant P as React 双栏工作台
+  participant F as EdgeOne Cloud Function
+  participant C as Coze 工作流
+  P->>F: POST 合同文本
+  F->>C: is_async=true 启动执行
+  C-->>F: execute_id
+  F-->>P: 202 executeId
+  loop 每 2.5 秒，最多 5 分钟
+    P->>F: GET execute_id
+    F->>C: 查询 run history
+    C-->>F: Running / Success / Fail
+    F-->>P: 202 或最终报告
+  end
 ```
 
 ## Modules and responsibilities
@@ -27,7 +36,8 @@ flowchart LR
 
 | Method | Path | Input | Output |
 |---|---|---|---|
-| POST | `/api/contract-review` | `{ contractText: string }` | `{ review: ReviewResult }` |
+| POST | `/api/contract-review` | `{ contractText: string }` | `202 { executeId, status: "running" }` |
+| GET | `/api/contract-review?execute_id=...` | Coze 异步执行 ID | `202 { status: "running" }` 或 `{ review: ReviewResult }` |
 
 最大输入长度为 50,000 个字符。返回不缓存，函数不主动持久化合同正文。
 
@@ -44,7 +54,7 @@ flowchart LR
 
 EdgeOne 自动生成的 `edgeone.cool` 项目/部署域名属于预览访问通道。在中国大陆可用区或全球含中国大陆可用区，预览链接的 `eo_time`、`eo_token` 只有三小时有效。前端会把有效签名继续传给 API，便于联调；要供作品集访客长期公开访问，必须绑定自定义域名。
 
-`edgeone.json` 将 Node Cloud Functions 的 `maxDuration` 设为 120 秒，覆盖合同审查工作流可能超过默认 30 秒的情况。修改运行时配置后需要重新部署。
+`edgeone.json` 将 Node Cloud Functions 的 `maxDuration` 设为 120 秒，但 EdgeOne 的单次函数执行硬上限仍为 120 秒。合同审查改为 Coze 异步启动与前端轮询，不再要求任意一次函数请求等待完整工作流完成；修改运行时配置后需要重新部署。
 
 ## Local diagnostics
 
@@ -74,6 +84,6 @@ npm run dev:edgeone
 
 | Question | Status |
 |---|---|
-| Coze 工作流 API 发布、变量映射和环境变量配置 | Waiting for owner |
-| EdgeOne 生产环境实测 | Waiting for deployment |
+| Coze 工作流 API 发布、变量映射和环境变量配置 | Verified |
+| EdgeOne 异步轮询生产环境实测 | Waiting for deployment |
 | DOCX 上传与文本抽取 | P2 |

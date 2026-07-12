@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import App from './App';
 import { capabilities, cases, profile } from './data/portfolio';
@@ -151,6 +151,54 @@ describe('AI PM portfolio', () => {
       '/api/contract-review',
       expect.objectContaining({ method: 'POST' }),
     );
+    vi.unstubAllGlobals();
+  });
+
+  it('polls an asynchronous Coze workflow until the structured review is ready', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 202,
+        json: async () => ({ executeId: 'execute-123', status: 'running' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 202,
+        json: async () => ({ status: 'running' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          review: {
+            overall_risk: { score: 85, level: '高风险', summary: [] },
+            risk_items: [],
+            compliance_items: [],
+          },
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/dashboard/cases/legal-agent');
+    render(<App />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: '合同文本输入' }), {
+      target: { value: '这是一份超过一百字的合同测试文本，用于验证异步轮询链路。'.repeat(3) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '开始审查' }));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+
+    expect(screen.getByText('85')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/contract-review?execute_id=execute-123',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 

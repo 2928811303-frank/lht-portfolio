@@ -30,6 +30,9 @@ type ReviewResult = {
   disclaimer?: string;
 };
 
+const REVIEW_POLL_INTERVAL_MS = 2_500;
+const REVIEW_POLL_TIMEOUT_MS = 5 * 60 * 1_000;
+
 const exampleContract = `《独家直播经纪合作协议》
 甲方：XX文化传媒有限公司
 乙方：[你的名字]
@@ -64,7 +67,7 @@ function isReviewResult(value: unknown): value is ReviewResult {
   return typeof value === 'object' && value !== null;
 }
 
-function getContractReviewEndpoint() {
+function getContractReviewEndpoint(extraParams?: Record<string, string>) {
   const previewParams = new URLSearchParams();
   const currentParams = new URLSearchParams(window.location.search);
 
@@ -72,9 +75,14 @@ function getContractReviewEndpoint() {
     const value = currentParams.get(key);
     if (value) previewParams.set(key, value);
   });
+  Object.entries(extraParams || {}).forEach(([key, value]) => previewParams.set(key, value));
 
   const query = previewParams.toString();
   return query ? `/api/contract-review?${query}` : '/api/contract-review';
+}
+
+function wait(milliseconds: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
 function getResponseFallbackMessage(status: number) {
@@ -133,12 +141,32 @@ export function LegalAgentWorkbench() {
     setSelectedExcerpt('');
 
     try {
-      const response = await fetch(getContractReviewEndpoint(), {
+      let response = await fetch(getContractReviewEndpoint(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contractText: text }),
       });
-      const payload: unknown = await response.json().catch(() => null);
+      let payload: unknown = await response.json().catch(() => null);
+
+      const executeId =
+        typeof payload === 'object' && payload !== null && 'executeId' in payload && typeof payload.executeId === 'string'
+          ? payload.executeId
+          : '';
+
+      if (response.ok && executeId) {
+        const deadline = Date.now() + REVIEW_POLL_TIMEOUT_MS;
+        do {
+          await wait(REVIEW_POLL_INTERVAL_MS);
+          response = await fetch(getContractReviewEndpoint({ execute_id: executeId }));
+          payload = await response.json().catch(() => null);
+          if (response.status !== 202) break;
+        } while (Date.now() < deadline);
+
+        if (response.status === 202) {
+          throw new Error('审查仍在进行中，请稍后重新提交。');
+        }
+      }
+
       const fallbackMessage = getResponseFallbackMessage(response.status);
       const message =
         typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
@@ -244,7 +272,7 @@ export function LegalAgentWorkbench() {
             <div className="dashboard-report-empty dashboard-report-loading">
               <LoaderCircle size={28} aria-hidden="true" />
               <strong>正在进行条款提取与风险审查…</strong>
-              <p>这可能需要几十秒，请勿关闭页面。</p>
+              <p>复杂合同可能需要几分钟，请勿关闭页面。</p>
             </div>
           )}
 
