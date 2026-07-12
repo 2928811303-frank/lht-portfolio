@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Mail, Menu, Phone, Sparkles, X } from 'lucide-react';
 import { capabilities, cases, notesPreview, profile, type PortfolioCase } from '../data/portfolio';
+import { LegalAgentWorkbench } from './LegalAgentWorkbench';
 import './dashboard.css';
 
 function DashboardLink({
@@ -243,7 +244,9 @@ function DashboardCasePage({ item }: { item: PortfolioCase }) {
           </div>
         </section>
 
-        <section className="dashboard-metric-grid dashboard-case-metrics" aria-label="关键结果">
+        {item.slug === 'legal-agent' && <LegalAgentWorkbench />}
+
+        <section className="dashboard-metric-grid dashboard-case-metrics" aria-label="人工测评成果">
           {item.metrics.map((metric) => (
             <article key={metric.label}>
               <span>{metric.label}</span>

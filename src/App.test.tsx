@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
 import App from './App';
 import { capabilities, cases, profile } from './data/portfolio';
 
@@ -94,6 +95,52 @@ describe('AI PM portfolio', () => {
     expect(screen.getAllByText(/合同审查工作流/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/46\/50/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/不构成法律意见/).length).toBeGreaterThan(0);
+  });
+
+  it('renders the contract review workbench on the dashboard legal agent case', () => {
+    window.history.pushState({}, '', '/dashboard/cases/legal-agent');
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: '合同审查工作台' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '合同文本输入' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '加载示例' })).toBeInTheDocument();
+    expect(screen.getByText('合同审查人工测试')).toBeInTheDocument();
+  });
+
+  it('renders the structured contract review response in the workbench', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        review: {
+          overall_risk: { score: 72, level: '高风险', summary: ['违约责任单方免责'] },
+          risk_items: [
+            {
+              id: 'risk-1',
+              clause_name: '违约责任',
+              level: '高',
+              reason: '甲方责任缺失。',
+              source_excerpt: '甲方不承担任何赔偿责任。',
+            },
+          ],
+          compliance_items: [],
+          disclaimer: '本报告由 AI 生成，不构成法律意见，仅供参考。',
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/dashboard/cases/legal-agent');
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '加载示例' }));
+    fireEvent.click(screen.getByRole('button', { name: '开始审查' }));
+
+    await waitFor(() => expect(screen.getByText('72')).toBeInTheDocument());
+    expect(screen.getByText('甲方责任缺失。')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/contract-review',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    vi.unstubAllGlobals();
   });
 
   it('renders the Zawudijiao case as a product management full-stack design story', () => {
