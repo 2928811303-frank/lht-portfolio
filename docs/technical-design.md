@@ -44,6 +44,32 @@ flowchart LR
 
 EdgeOne 自动生成的 `edgeone.cool` 项目/部署域名属于预览访问通道。在中国大陆可用区或全球含中国大陆可用区，预览链接的 `eo_time`、`eo_token` 只有三小时有效。前端会把有效签名继续传给 API，便于联调；要供作品集访客长期公开访问，必须绑定自定义域名。
 
+`edgeone.json` 将 Node Cloud Functions 的 `maxDuration` 设为 120 秒，覆盖合同审查工作流可能超过默认 30 秒的情况。修改运行时配置后需要重新部署。
+
+## Local diagnostics
+
+真实联调前，在当前 PowerShell 会话临时设置 Token，不写入 `.env` 或仓库：
+
+```powershell
+$secureToken = Read-Host "粘贴 Coze PAT" -AsSecureString
+$env:COZE_API_TOKEN = [System.Net.NetworkCredential]::new("", $secureToken).Password
+$env:COZE_WORKFLOW_ID = "7660029001813131302"
+Remove-Item Env:COZE_BOT_ID -ErrorAction SilentlyContinue
+npm run test:coze
+Remove-Item Env:COZE_API_TOKEN
+Remove-Variable secureToken
+```
+
+脚本只打印 Token 长度，不打印 Token 内容。只有 HTTP、Coze 状态码、工作流输出键和 `review_json` 均通过，才进入 EdgeOne 部署。
+
+直接 API 诊断通过后，可在同一 PowerShell 会话运行完整本地页面和 Cloud Function：
+
+```powershell
+npm run dev:edgeone
+```
+
+打开命令输出的本地地址，进入 `/dashboard/cases/legal-agent`，加载示例并点击“开始审查”。`dev:edgeone` 固定使用已核对的 EdgeOne CLI 1.6.13，不需要先全局安装 CLI。
+
 ## Open questions
 
 | Question | Status |

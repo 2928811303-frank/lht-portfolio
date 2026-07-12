@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:edgeone": "npx --yes edgeone@1.6.13 makers dev",
     "build": "tsc -b && vite build",
     "test": "vitest run",
+    "test:coze": "node scripts/test-coze-workflow.mjs",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

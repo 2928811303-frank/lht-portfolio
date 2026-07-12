@@ -971,6 +971,29 @@
   color: #b67a16;
 }
 
+.dashboard-report-markdown-fallback {
+  gap: 16px;
+}
+
+.dashboard-report-fallback-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f3ecff;
+  color: #6840a7;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.dashboard-report-markdown-fallback pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.75;
+  color: var(--dashboard-ink);
+}
+
 .dashboard-review-action {
   display: flex;
   align-items: center;

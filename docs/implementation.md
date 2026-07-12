@@ -4,7 +4,7 @@
 
 - Project stage: Slice implementation
 - Active slice: 文本合同审查在线体验
-- Overall state: Blocked on external configuration
+- Overall state: Ready for local end-to-end verification
 
 ## Vertical slice board
 
@@ -39,7 +39,29 @@
 - 权限决策：当前工作流不依赖 Bot 资源，默认移除 `COZE_BOT_ID`，只要求 Token 可访问已发布工作流所在空间。
 - 验证：`node --check`、12 项 Vitest 与生产构建全部通过；线上复测等待新部署与有效预览链接。
 
+### 2026-07-12 本地真实联调能力
+
+- 新增 `npm run test:coze`，可在不保存、不显示 PAT 的前提下直接验证 Coze 工作流。
+- 新增 Cloud Function 单元测试，覆盖配置缺失、成功解析和未发布工作流三种路径。
+- 新增 `edgeone.json`，将 Node Cloud Function 最大执行时间配置为 120 秒。
+- 当前自动验证：2 个测试文件、15 项测试、构建和脚本语法均通过。
+- 真实诊断已通过：Token、Workflow ID、工作流执行与 `review_json` 结构化输出均可用。
+
+### 2026-07-12 Coze 输出兼容修复
+
+- 用户真实诊断：HTTP 200、Coze code 0，结束节点输出键包含 `output` 和 `review_json`；API 返回的 `review_json` 暂时无法按约定结构解析。
+- 判断：鉴权、Workflow ID、API 路径和执行权限均已通过；问题收敛到已发布工作流的输出值/版本与前端解析契约。
+- 修复：结构化结果兼容对象、JSON 字符串、Markdown 代码围栏和多层 JSON 编码；诊断脚本增加原始/解析后类型信息。
+- 降级：若 `review_json` 仍不可用但 `output` 有值，页面显示文本报告，不再把整个审查服务判为不可用。
+- 自动验证：Cloud Function 与页面降级路径已纳入测试，19 项测试和生产构建通过。
+
+### 2026-07-12 正式体验示例
+
+- “加载示例”替换为《独家直播经纪合作协议》，覆盖劳动关系规避、高强度履约、成本单方核算、高额违约金、不可抗力责任转嫁和争议管辖等风险点。
+- 示例保留姓名、身份证号和签署日期占位符，不包含真实个人敏感信息。
+- 真实 Coze 工作流诊断通过；下一步只需完成本地页面链路验证。
+
 ## Recommended next step
 
-1. 按 `法律agent/docs/project/WORKFLOW_API_OUTPUT.md` 更新并发布工作流。
-2. 配置 EdgeOne 环境变量，执行生产环境人工联调。
+1. 在原 PowerShell 会话再次执行 `npm run test:coze`，根据新增的类型信息确认输出；若仍失败，发布 Coze 当前草稿后重试。
+2. 诊断通过后执行 `npm run dev:edgeone -- --skip-env-sync --port 4180` 完成本地页面联调，再提交并部署。

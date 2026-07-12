@@ -20,10 +20,36 @@ function parseJson(value) {
   }
 }
 
+function parseJsonDeep(value, maxDepth = 4) {
+  let current = value;
+
+  for (let depth = 0; depth < maxDepth && typeof current === 'string'; depth += 1) {
+    const cleaned = current
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim();
+    const parsed = parseJson(cleaned);
+    if (parsed === null || parsed === cleaned) break;
+    current = parsed;
+  }
+
+  return current;
+}
+
+function extractWorkflowData(payload) {
+  return parseJsonDeep(payload?.data) || payload?.data || payload;
+}
+
 function extractReview(payload) {
-  const data = parseJson(payload?.data) || payload?.data || payload;
+  const data = extractWorkflowData(payload);
   const candidate = data?.review_json ?? data?.output ?? data?.result ?? data;
-  return parseJson(candidate) || candidate;
+  return parseJsonDeep(candidate);
+}
+
+function extractReport(payload) {
+  const data = extractWorkflowData(payload);
+  return typeof data?.output === 'string' ? data.output.trim() : '';
 }
 
 function isStructuredReview(value) {
@@ -121,10 +147,18 @@ export async function onRequestPost(context) {
     const review = extractReview(upstreamPayload);
 
     if (!isStructuredReview(review)) {
+      const report = extractReport(upstreamPayload);
       console.error('coze workflow output missing review_json', {
         code: upstreamPayload?.code,
         hasData: Boolean(upstreamPayload?.data),
+        reviewJsonType: typeof extractWorkflowData(upstreamPayload)?.review_json,
+        hasMarkdownFallback: Boolean(report),
       });
+
+      if (report) {
+        return json({ report, mode: 'markdown-fallback' });
+      }
+
       return json(
         {
           code: 'COZE_OUTPUT_INVALID',

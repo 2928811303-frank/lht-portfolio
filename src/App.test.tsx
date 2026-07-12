@@ -107,6 +107,17 @@ describe('AI PM portfolio', () => {
     expect(screen.getByText('合同审查人工测试')).toBeInTheDocument();
   });
 
+  it('loads the production live-streaming agency contract example', () => {
+    window.history.pushState({}, '', '/dashboard/cases/legal-agent');
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '加载示例' }));
+
+    const contractInput = screen.getByRole('textbox', { name: '合同文本输入' }) as HTMLTextAreaElement;
+    expect(contractInput.value).toContain('《独家直播经纪合作协议》');
+    expect(contractInput.value).toContain('违约金50万元');
+  });
+
   it('renders the structured contract review response in the workbench', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -140,6 +151,28 @@ describe('AI PM portfolio', () => {
       '/api/contract-review',
       expect.objectContaining({ method: 'POST' }),
     );
+    vi.unstubAllGlobals();
+  });
+
+  it('renders the Markdown fallback when review_json is unavailable', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        report: '## 合同审查报告\n\n风险等级：高风险',
+        mode: 'markdown-fallback',
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/dashboard/cases/legal-agent');
+    render(<App />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: '合同文本输入' }), {
+      target: { value: '测试合同文本' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '开始审查' }));
+
+    await waitFor(() => expect(screen.getByText(/当前显示文本报告/)).toBeInTheDocument());
+    expect(screen.getByText(/风险等级：高风险/)).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 

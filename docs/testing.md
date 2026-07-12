@@ -11,14 +11,17 @@
 |---|---|---|---|
 | T-01 | 打开法律 Agent 页面 | 显示双栏体验区和人工测评成果 | Passed: local browser check |
 | T-02 | 提交空文本 | 显示输入提示，不发起 API 请求 | Passed: client validation |
-| T-03 | 提交有效合同 | 显示 Coze 返回的风险与修改建议 | Passed: mocked API; blocked for live API |
+| T-03 | 提交有效合同 | 显示 Coze 返回的风险与修改建议 | Passed: structured and Markdown-fallback mocked API |
 | T-04 | 点击风险项 | 左侧定位到对应原文摘录 | Blocked: waiting for Coze API |
 | T-05 | Token 泄露检查 | 构建产物不包含 API Token | Planned |
 | T-06 | EdgeOne 限时预览链接 | API 请求继承 `eo_time` 与 `eo_token` | Passed: automated |
+| T-07 | Cloud Function 响应适配 | 配置缺失、成功输出和 Coze 错误均返回可诊断结果 | Passed: automated |
+| T-08 | 真实 Coze 工作流 | PAT、Workflow ID、发布状态和 `review_json` 全部通过 | Passed: live diagnostic |
+| T-09 | 本地完整页面链路 | `dev:edgeone` 下页面调用本地 Cloud Function 并展示报告 | Blocked: local PAT not present |
 
 ## Execution summary
 
-- Automated: `npm test` passed (12 tests); `npm run build` passed; Cloud Function syntax check passed.
+- Automated: `npm test` passed (21 tests across 2 files); `npm run build` passed; Cloud Function and diagnostic-script syntax checks passed.
 - Manual: local desktop layout and example-text loading passed.
 - Blocked: Coze workflow publish and EdgeOne environment configuration.
 
@@ -27,6 +30,7 @@
 | ID | Problem | Severity | Impact | Status |
 |---|---|---|---|---|
 | D-01 | EdgeOne 预览签名未透传给 API，返回 `eo_time missing` 401 | P0 | 合同审查完全不可用 | Fixed locally, waiting for deployment |
+| D-02 | Coze API 返回 `review_json` 字段但值无法按结构化契约解析 | P0 | 页面把非合同分支误判为输出异常 | Fixed: diagnostic sample now passes contract validation; live diagnostic passed |
 
 ## Remaining risks
 

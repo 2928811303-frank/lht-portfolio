@@ -30,16 +30,35 @@ type ReviewResult = {
   disclaimer?: string;
 };
 
-const exampleContract = `实习协议（节选）
+const exampleContract = `《独家直播经纪合作协议》
+甲方：XX文化传媒有限公司
+乙方：[你的名字]
 
-甲方：某科技有限公司
-乙方：张某某
+第一条 合作性质
+1.1 本协议为独家商业合作协议，双方不建立任何形式的劳动或劳务关系。乙方不享受甲方提供的社保、公积金、带薪年假、加班费等任何劳动法规定的福利待遇。
 
-第二条 乙方在甲方生产实习和毕业设计期间，甲方应提供安全的工作环境与设施保障。
+第二条 合作内容与要求
+2.1 乙方需在甲方指定的平台进行直播，每月有效开播天数不低于26天，每日有效直播时长不低于8小时。
+2.2 乙方需遵守甲方制定的《主播行为规范》及考勤制度，未经甲方书面同意，不得私自参与任何第三方商业活动。
+2.3 甲方为乙方提供价值20,000元的“新人启航培训包”（含话术、形体、设备使用等），该费用从乙方首月收益中扣除。
 
-第三条 如发生安全事故，由乙方自行负责。甲方不承担任何赔偿责任。
+第三条 收益分配
+3.1 乙方直播产生的总流水，在扣除平台服务费、税费、推广费、服装道具费、场地水电费及甲方运营成本后，剩余部分由甲乙双方按3:7比例分成（甲方30%，乙方70%）。
+3.2 上述“运营成本”的具体金额及明细由甲方单方核算并提供，乙方有权在次月10日前提出异议，但不得以此为由拒绝或延迟履行直播义务。
 
-第四条 本协议自双方签字之日起生效。`;
+第四条 违约责任
+4.1 若乙方在合同期内（3年）单方面解除合同、无故停播超过3天或违反独家约定，需向甲方支付违约金50万元，并全额退还已发放的签约费及培训费。
+4.2 若因平台封禁、政策调整等不可归责于甲方的原因导致乙方无法继续直播，不视为甲方违约，乙方仍需按4.1条承担违约责任。
+
+第五条 争议解决
+5.1 因本协议引起的任何争议，双方应友好协商；协商不成，必须提交甲方所在地仲裁委员会进行仲裁，仲裁费用由败诉方承担。
+
+甲方（盖章）：XX文化传媒有限公司
+授权代表（签字）：
+日期：____年__月__日
+乙方（签字）：
+身份证号：
+日期：____年__月__日`;
 
 function isReviewResult(value: unknown): value is ReviewResult {
   return typeof value === 'object' && value !== null;
@@ -58,9 +77,26 @@ function getContractReviewEndpoint() {
   return query ? `/api/contract-review?${query}` : '/api/contract-review';
 }
 
+function getResponseFallbackMessage(status: number) {
+  if (status === 401 && window.location.hostname.endsWith('.edgeone.cool')) {
+    return 'EdgeOne 预览授权已失效，请使用控制台生成的新预览链接；公开体验需绑定自定义域名。';
+  }
+  if (status === 404) {
+    return '合同审查接口尚未部署，请检查 EdgeOne 构建产物中的 Cloud Functions。';
+  }
+  if (status === 502) {
+    return 'EdgeOne 函数执行失败（502），请在控制台查看 Cloud Functions 日志。';
+  }
+  if (status === 504) {
+    return '合同审查执行超时（504），请检查工作流耗时和函数 maxDuration 配置。';
+  }
+  return '暂时无法完成审查，请稍后重试。';
+}
+
 export function LegalAgentWorkbench() {
   const [contractText, setContractText] = useState('');
   const [result, setResult] = useState<ReviewResult | null>(null);
+  const [fallbackReport, setFallbackReport] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedExcerpt, setSelectedExcerpt] = useState('');
@@ -91,6 +127,8 @@ export function LegalAgentWorkbench() {
     }
 
     setStatus('loading');
+    setResult(null);
+    setFallbackReport('');
     setErrorMessage('');
     setSelectedExcerpt('');
 
@@ -101,10 +139,7 @@ export function LegalAgentWorkbench() {
         body: JSON.stringify({ contractText: text }),
       });
       const payload: unknown = await response.json().catch(() => null);
-      const fallbackMessage =
-        response.status === 401 && window.location.hostname.endsWith('.edgeone.cool')
-          ? 'EdgeOne 预览授权已失效，请使用控制台生成的新预览链接；公开体验需绑定自定义域名。'
-          : '暂时无法完成审查，请稍后重试。';
+      const fallbackMessage = getResponseFallbackMessage(response.status);
       const message =
         typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
           ? payload.message
@@ -113,15 +148,21 @@ export function LegalAgentWorkbench() {
         typeof payload === 'object' && payload !== null && 'review' in payload && isReviewResult(payload.review)
           ? payload.review
           : null;
+      const report =
+        typeof payload === 'object' && payload !== null && 'report' in payload && typeof payload.report === 'string'
+          ? payload.report
+          : '';
 
-      if (!response.ok || !review) {
+      if (!response.ok || (!review && !report)) {
         throw new Error(message);
       }
 
       setResult(review);
+      setFallbackReport(report);
       setStatus('idle');
     } catch (error) {
       setResult(null);
+      setFallbackReport('');
       setStatus('error');
       setErrorMessage(error instanceof Error ? error.message : '暂时无法完成审查，请稍后重试。');
     }
@@ -207,7 +248,7 @@ export function LegalAgentWorkbench() {
             </div>
           )}
 
-          {status !== 'loading' && !result && (
+          {status !== 'loading' && !result && !fallbackReport && (
             <div className="dashboard-report-empty">
               <FileSearch size={30} aria-hidden="true" />
               <strong>等待开始审查</strong>
@@ -260,6 +301,15 @@ export function LegalAgentWorkbench() {
                 <p className="dashboard-compliant-text">已识别合规：{result.compliant_clauses.join('、')}</p>
               )}
               <p className="dashboard-disclaimer"><AlertTriangle size={15} />{result.disclaimer || '本报告由 AI 生成，不构成法律意见，仅供参考。重要合同请咨询专业律师。'}</p>
+            </div>
+          )}
+
+          {fallbackReport && (
+            <div className="dashboard-report-content dashboard-report-markdown-fallback">
+              <p className="dashboard-report-fallback-notice">
+                当前显示文本报告；结构化卡片将在工作流最新版本发布后恢复。
+              </p>
+              <pre>{fallbackReport}</pre>
             </div>
           )}
         </section>
