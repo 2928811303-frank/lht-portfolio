@@ -1,57 +1,22 @@
 // @vitest-environment node
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequestGet, onRequestPost } from './contract-review.js';
+import { onRequestPost } from './contract-review.js';
 
 const env = {
   COZE_WORKFLOW_ID: '7660029001813131302',
   COZE_API_TOKEN: 'test-token',
 };
 
-const sampleReview = {
-  overall_risk: { score: 72, level: '高风险', summary: ['违约责任单方免责'] },
-  risk_items: [],
-  compliance_items: [],
-};
-
-function createPostContext(customEnv = {}) {
+function createContext(customEnv = env, contractText = '测试合同：双方未约定违约责任。') {
   return {
     env: customEnv,
     request: new Request('http://localhost/api/contract-review', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contractText: '测试合同：双方未约定违约责任。' }),
+      body: JSON.stringify({ contractText }),
     }),
   };
-}
-
-function createGetContext(customEnv = env, executeId = 'execute-123') {
-  return {
-    env: customEnv,
-    request: new Request(`http://localhost/api/contract-review?execute_id=${executeId}`),
-  };
-}
-
-function cozeResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
-function historyResponse(output, executeStatus = 'Success') {
-  return cozeResponse({
-    code: 0,
-    data: [
-      {
-        execute_id: 'execute-123',
-        execute_status: executeStatus,
-        output,
-        error_code: executeStatus === 'Fail' ? '5000' : '',
-        error_message: executeStatus === 'Fail' ? 'Workflow failed' : '',
-      },
-    ],
-  });
 }
 
 afterEach(() => {
@@ -64,7 +29,7 @@ describe('contract review cloud function', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    const response = await onRequestPost(createPostContext());
+    const response = await onRequestPost(createContext({}));
     const body = await response.json();
 
     expect(response.status).toBe(503);
@@ -74,96 +39,61 @@ describe('contract review cloud function', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('starts an asynchronous Coze workflow and returns its execute ID', async () => {
+  it('proxies the domestic Coze workflow event stream without async mode', async () => {
+    const sse = [
+      'event: Message',
+      'data: {"content":"{\\"output\\":\\"报告\\",\\"review_json\\":\\"{}\\"}","node_title":"结束","node_is_finish":true}',
+      '',
+      'event: Done',
+      'data: {}',
+      '',
+    ].join('\n');
     const fetchMock = vi.fn().mockResolvedValue(
-      cozeResponse({ code: 0, msg: 'Success', execute_id: 'execute-123', data: '' }),
+      new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const response = await onRequestPost(createPostContext(env));
-    const body = await response.json();
+    const response = await onRequestPost(createContext());
 
-    expect(response.status).toBe(202);
-    expect(body).toEqual({ executeId: 'execute-123', status: 'running' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('text/event-stream');
+    expect(await response.text()).toBe(sse);
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.coze.cn/v1/workflow/run',
-      expect.objectContaining({
-        method: 'POST',
-        body: expect.stringContaining('"is_async":true'),
-      }),
+      'https://api.coze.cn/v1/workflow/stream_run',
+      expect.objectContaining({ method: 'POST' }),
     );
+    const requestBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(requestBody.workflow_id).toBe(env.COZE_WORKFLOW_ID);
+    expect(requestBody.parameters.contract_text).toContain('测试合同');
+    expect(requestBody).not.toHaveProperty('is_async');
   });
 
-  it('returns running while the asynchronous workflow is in progress', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(historyResponse('', 'Running')));
-
-    const response = await onRequestGet(createGetContext());
-
-    expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({ status: 'running' });
-  });
-
-  it.each([
-    ['object', sampleReview],
-    ['JSON string', JSON.stringify(sampleReview)],
-    ['fenced JSON', `\`\`\`json\n${JSON.stringify(sampleReview)}\n\`\`\``],
-    ['double encoded JSON', JSON.stringify(JSON.stringify(sampleReview))],
-  ])('parses completed review_json returned as %s', async (_label, reviewJson) => {
-    const output = JSON.stringify({ output: '报告正文', review_json: reviewJson });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(historyResponse(output)));
-
-    const response = await onRequestGet(createGetContext());
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ review: sampleReview });
-  });
-
-  it('returns the Markdown report when completed review_json is invalid', async () => {
-    const output = JSON.stringify({
-      output: '## 合同审查报告\n\n风险等级：高风险',
-      review_json: '',
-    });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(historyResponse(output)));
-
-    const response = await onRequestGet(createGetContext());
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      report: '## 合同审查报告\n\n风险等级：高风险',
-      mode: 'markdown-fallback',
-    });
-  });
-
-  it('reports an asynchronous workflow failure', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(historyResponse('', 'Fail')));
-
-    const response = await onRequestGet(createGetContext());
-
-    expect(response.status).toBe(502);
-    expect((await response.json()).code).toBe('COZE_EXECUTION_FAILED');
-  });
-
-  it('rejects an invalid execute ID before calling Coze', async () => {
+  it('rejects empty contract text before calling Coze', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    const response = await onRequestGet(createGetContext(env, '../unsafe'));
+    const response = await onRequestPost(createContext(env, '   '));
 
     expect(response.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('turns an unpublished workflow response into a diagnostic error', async () => {
+  it('turns an upstream authentication failure into a diagnostic error', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(cozeResponse({ code: 4200, msg: 'Workflow not published' })),
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ code: 4100, msg: 'authentication is invalid' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
     );
 
-    const response = await onRequestPost(createPostContext(env));
+    const response = await onRequestPost(createContext());
     const body = await response.json();
 
     expect(response.status).toBe(502);
     expect(body.code).toBe('COZE_REQUEST_FAILED');
-    expect(body.message).toContain('尚未发布');
+    expect(body.message).toContain('鉴权失败');
   });
 });

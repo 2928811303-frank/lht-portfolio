@@ -18,11 +18,11 @@
 | T-07 | Cloud Function 响应适配 | 配置缺失、成功输出和 Coze 错误均返回可诊断结果 | Passed: automated |
 | T-08 | 真实 Coze 工作流 | PAT、Workflow ID、发布状态和 `review_json` 全部通过 | Passed: live diagnostic |
 | T-09 | 本地完整页面链路 | `dev:edgeone` 下页面调用本地 Cloud Function 并展示报告 | Blocked: local PAT not present |
-| T-10 | 长耗时工作流 | 异步启动并轮询，不受 EdgeOne 单请求 120 秒上限影响 | Passed: mocked async start/running/success; production pending |
+| T-10 | 长耗时工作流 | 国内版 Coze SSE 经 EdgeOne 透传并在前端解析 | Passed: mocked Message/Done stream; production pending |
 
 ## Execution summary
 
-- Automated: `npm test` passed (26 tests across 2 files); `npm run build` passed; Cloud Function and diagnostic-script syntax checks passed.
+- Automated: `npm test` passed (19 tests across 2 files); `npm run build` passed; Cloud Function and diagnostic-script syntax checks passed.
 - Manual: local desktop layout and example-text loading passed.
 - Blocked: Coze workflow publish and EdgeOne environment configuration.
 
@@ -32,7 +32,8 @@
 |---|---|---|---|---|
 | D-01 | EdgeOne 预览签名未透传给 API，返回 `eo_time missing` 401 | P0 | 合同审查完全不可用 | Fixed locally, waiting for deployment |
 | D-02 | Coze API 返回 `review_json` 字段但值无法按结构化契约解析 | P0 | 页面把非合同分支误判为输出异常 | Fixed: diagnostic sample now passes contract validation; live diagnostic passed |
-| D-03 | 同步等待 Coze 超过 EdgeOne 单次函数时限，返回 504 | P0 | 长合同无法获得审查结果 | Fixed locally with async start and polling; awaiting deployment |
+| D-03 | 同步等待 Coze 超过 EdgeOne 单次函数时限，返回 504 | P0 | 长合同无法获得审查结果 | Fixed locally with domestic Coze SSE proxy; awaiting deployment |
+| D-04 | 国内版 Coze 拒绝 `is_async: true`，返回错误码 4026 | P0 | 异步轮询版本无法启动审查 | Fixed locally by replacing async mode with `/v1/workflow/stream_run` |
 
 ## Remaining risks
 

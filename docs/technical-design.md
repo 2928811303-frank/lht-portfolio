@@ -13,15 +13,10 @@ sequenceDiagram
   participant F as EdgeOne Cloud Function
   participant C as Coze 工作流
   P->>F: POST 合同文本
-  F->>C: is_async=true 启动执行
-  C-->>F: execute_id
-  F-->>P: 202 executeId
-  loop 每 2.5 秒，最多 5 分钟
-    P->>F: GET execute_id
-    F->>C: 查询 run history
-    C-->>F: Running / Success / Fail
-    F-->>P: 202 或最终报告
-  end
+  F->>C: POST /v1/workflow/stream_run
+  C-->>F: SSE Message / Error / Done
+  F-->>P: 立即透传 text/event-stream
+  P->>P: 流结束后解析结束节点 review_json
 ```
 
 ## Modules and responsibilities
@@ -36,8 +31,7 @@ sequenceDiagram
 
 | Method | Path | Input | Output |
 |---|---|---|---|
-| POST | `/api/contract-review` | `{ contractText: string }` | `202 { executeId, status: "running" }` |
-| GET | `/api/contract-review?execute_id=...` | Coze 异步执行 ID | `202 { status: "running" }` 或 `{ review: ReviewResult }` |
+| POST | `/api/contract-review` | `{ contractText: string }` | Coze SSE 流；结束节点包含 `output` 与 `review_json` |
 
 最大输入长度为 50,000 个字符。返回不缓存，函数不主动持久化合同正文。
 
@@ -54,7 +48,7 @@ sequenceDiagram
 
 EdgeOne 自动生成的 `edgeone.cool` 项目/部署域名属于预览访问通道。在中国大陆可用区或全球含中国大陆可用区，预览链接的 `eo_time`、`eo_token` 只有三小时有效。前端会把有效签名继续传给 API，便于联调；要供作品集访客长期公开访问，必须绑定自定义域名。
 
-`edgeone.json` 将 Node Cloud Functions 的 `maxDuration` 设为 120 秒，但 EdgeOne 的单次函数执行硬上限仍为 120 秒。合同审查改为 Coze 异步启动与前端轮询，不再要求任意一次函数请求等待完整工作流完成；修改运行时配置后需要重新部署。
+`edgeone.json` 将 Node Cloud Functions 的 `maxDuration` 设为 120 秒，但 EdgeOne 的单次函数执行硬上限仍为 120 秒。国内版 Coze 对当前工作流拒绝 `is_async: true`（错误码 4026），因此采用官方流式工作流接口；Cloud Function 收到上游流后立即返回 `Response` 并透传，避免网关长时间等待首字节。修改运行时配置后需要重新部署。
 
 ## Local diagnostics
 
@@ -85,5 +79,5 @@ npm run dev:edgeone
 | Question | Status |
 |---|---|
 | Coze 工作流 API 发布、变量映射和环境变量配置 | Verified |
-| EdgeOne 异步轮询生产环境实测 | Waiting for deployment |
+| EdgeOne + 国内版 Coze SSE 生产环境实测 | Waiting for deployment |
 | DOCX 上传与文本抽取 | P2 |

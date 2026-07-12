@@ -65,11 +65,12 @@
 
 - 线上证据：同步 Cloud Function 等待 Coze 完整结果时返回 `504 CLOUD_FUNCTION_INVOCATION_TIMEOUT`。
 - 平台约束：EdgeOne Node Cloud Functions 单次执行上限为 120 秒，继续提高 `maxDuration` 无效。
-- 架构修复：POST 使用 Coze `is_async: true` 启动任务并返回 `execute_id`；前端每 2.5 秒调用 GET 查询运行记录，最多等待 5 分钟。
-- 安全与容错：校验执行 ID，区分 Running、Success、Fail，保留结构化输出解析和 Markdown 降级。
-- 自动验证：26 项测试与生产构建通过；等待部署后的真实长合同验证。
+- 首次方案失败：国内版 `api.coze.cn` 对当前工作流的 `is_async: true` 返回错误码 4026，已撤销该方案。
+- 国内版修复：改用 `/v1/workflow/stream_run`；Cloud Function 立即透传 SSE，前端解析 Message/Error/Done 和结束节点结果。
+- 安全与容错：Token 仍只存在于服务端，保留结构化输出解析、Markdown 降级和流内错误提示。
+- 自动验证：19 项测试与生产构建通过；等待部署后的真实长合同验证。
 
 ## Recommended next step
 
-1. 提交并部署异步轮询修复。
-2. 在线加载《独家直播经纪合作协议》，确认请求不再在 120 秒时返回 504，并最终显示结构化报告。
+1. 提交并部署国内版 SSE 修复。
+2. 在线加载《独家直播经纪合作协议》，确认不再返回 4026/504，并最终显示结构化报告。

@@ -30,9 +30,6 @@ type ReviewResult = {
   disclaimer?: string;
 };
 
-const REVIEW_POLL_INTERVAL_MS = 2_500;
-const REVIEW_POLL_TIMEOUT_MS = 5 * 60 * 1_000;
-
 const exampleContract = `《独家直播经纪合作协议》
 甲方：XX文化传媒有限公司
 乙方：[你的名字]
@@ -67,7 +64,7 @@ function isReviewResult(value: unknown): value is ReviewResult {
   return typeof value === 'object' && value !== null;
 }
 
-function getContractReviewEndpoint(extraParams?: Record<string, string>) {
+function getContractReviewEndpoint() {
   const previewParams = new URLSearchParams();
   const currentParams = new URLSearchParams(window.location.search);
 
@@ -75,14 +72,77 @@ function getContractReviewEndpoint(extraParams?: Record<string, string>) {
     const value = currentParams.get(key);
     if (value) previewParams.set(key, value);
   });
-  Object.entries(extraParams || {}).forEach(([key, value]) => previewParams.set(key, value));
-
   const query = previewParams.toString();
   return query ? `/api/contract-review?${query}` : '/api/contract-review';
 }
 
-function wait(milliseconds: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+function parseJsonDeep(value: unknown, maxDepth = 4): unknown {
+  let current = value;
+  for (let depth = 0; depth < maxDepth && typeof current === 'string'; depth += 1) {
+    const cleaned = current
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim();
+    try {
+      current = JSON.parse(cleaned);
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
+function parseCozeEventStream(streamText: string): { review?: ReviewResult; report?: string } {
+  let workflowOutput: unknown;
+
+  streamText
+    .replace(/\r\n/g, '\n')
+    .split(/\n\n+/)
+    .forEach((block) => {
+      const lines = block.split('\n');
+      const event = lines.find((line) => line.startsWith('event:'))?.slice(6).trim();
+      const dataText = lines
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).trimStart())
+        .join('\n');
+      if (!dataText) return;
+
+      const eventData = parseJsonDeep(dataText);
+      if (event === 'Error') {
+        const code =
+          typeof eventData === 'object' && eventData !== null && 'error_code' in eventData
+            ? String(eventData.error_code)
+            : '';
+        throw new Error(`Coze 工作流执行失败${code ? `（错误码 ${code}）` : ''}。`);
+      }
+
+      if (event === 'Message' && typeof eventData === 'object' && eventData !== null) {
+        const content = 'content' in eventData ? eventData.content : eventData;
+        const parsedContent = parseJsonDeep(content);
+        if (parsedContent && typeof parsedContent === 'object') workflowOutput = parsedContent;
+      }
+    });
+
+  if (!workflowOutput || typeof workflowOutput !== 'object') {
+    throw new Error('Coze 工作流未返回可解析的结束节点结果。');
+  }
+
+  const reviewCandidate =
+    'review_json' in workflowOutput
+      ? workflowOutput.review_json
+      : 'result' in workflowOutput
+        ? workflowOutput.result
+        : workflowOutput;
+  const review = parseJsonDeep(reviewCandidate);
+  if (isReviewResult(review)) return { review };
+
+  const report = 'output' in workflowOutput && typeof workflowOutput.output === 'string'
+    ? workflowOutput.output.trim()
+    : '';
+  if (report) return { report };
+
+  throw new Error('Coze 工作流没有返回结构化 review_json，请检查结束节点输出。');
 }
 
 function getResponseFallbackMessage(status: number) {
@@ -141,31 +201,16 @@ export function LegalAgentWorkbench() {
     setSelectedExcerpt('');
 
     try {
-      let response = await fetch(getContractReviewEndpoint(), {
+      const response = await fetch(getContractReviewEndpoint(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contractText: text }),
       });
-      let payload: unknown = await response.json().catch(() => null);
-
-      const executeId =
-        typeof payload === 'object' && payload !== null && 'executeId' in payload && typeof payload.executeId === 'string'
-          ? payload.executeId
-          : '';
-
-      if (response.ok && executeId) {
-        const deadline = Date.now() + REVIEW_POLL_TIMEOUT_MS;
-        do {
-          await wait(REVIEW_POLL_INTERVAL_MS);
-          response = await fetch(getContractReviewEndpoint({ execute_id: executeId }));
-          payload = await response.json().catch(() => null);
-          if (response.status !== 202) break;
-        } while (Date.now() < deadline);
-
-        if (response.status === 202) {
-          throw new Error('审查仍在进行中，请稍后重新提交。');
-        }
-      }
+      const contentType = response.headers?.get?.('Content-Type') || '';
+      const payload: unknown =
+        response.ok && contentType.includes('text/event-stream')
+          ? parseCozeEventStream(await response.text())
+          : await response.json().catch(() => null);
 
       const fallbackMessage = getResponseFallbackMessage(response.status);
       const message =

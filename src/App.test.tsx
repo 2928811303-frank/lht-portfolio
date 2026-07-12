@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import App from './App';
 import { capabilities, cases, profile } from './data/portfolio';
@@ -154,51 +154,44 @@ describe('AI PM portfolio', () => {
     vi.unstubAllGlobals();
   });
 
-  it('polls an asynchronous Coze workflow until the structured review is ready', async () => {
-    vi.useFakeTimers();
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 202,
-        json: async () => ({ executeId: 'execute-123', status: 'running' }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 202,
-        json: async () => ({ status: 'running' }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          review: {
-            overall_risk: { score: 85, level: '高风险', summary: [] },
-            risk_items: [],
-            compliance_items: [],
-          },
-        }),
-      });
+  it('parses the domestic Coze workflow event stream', async () => {
+    const workflowOutput = {
+      output: '报告正文',
+      review_json: JSON.stringify({
+        overall_risk: { score: 85, level: '高风险', summary: [] },
+        risk_items: [],
+        compliance_items: [],
+      }),
+    };
+    const sse = [
+      'event: Message',
+      `data: ${JSON.stringify({
+        content: JSON.stringify(workflowOutput),
+        node_title: '结束',
+        node_is_finish: true,
+      })}`,
+      '',
+      'event: Done',
+      'data: {}',
+      '',
+    ].join('\n');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'Content-Type': 'text/event-stream; charset=utf-8' }),
+      text: async () => sse,
+    });
     vi.stubGlobal('fetch', fetchMock);
     window.history.pushState({}, '', '/dashboard/cases/legal-agent');
     render(<App />);
 
     fireEvent.change(screen.getByRole('textbox', { name: '合同文本输入' }), {
-      target: { value: '这是一份超过一百字的合同测试文本，用于验证异步轮询链路。'.repeat(3) },
+      target: { value: '这是一份超过一百字的合同测试文本，用于验证国内版流式链路。'.repeat(3) },
     });
     fireEvent.click(screen.getByRole('button', { name: '开始审查' }));
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(5_000);
-    });
-
-    expect(screen.getByText('85')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
-      '/api/contract-review?execute_id=execute-123',
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    vi.useRealTimers();
+    await waitFor(() => expect(screen.getByText('85')).toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
 
