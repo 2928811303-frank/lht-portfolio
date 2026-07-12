@@ -35,12 +35,14 @@ flowchart LR
 
 在 EdgeOne 项目环境变量配置以下值，不提交到 Git：
 
-- `COZE_API_BASE_URL`
+- `COZE_API_BASE_URL`（可选，国内版默认 `https://api.coze.cn`）
 - `COZE_WORKFLOW_ID`
 - `COZE_API_TOKEN`
-- `COZE_BOT_ID`（工作流需要关联 Bot 时才设置）
+- `COZE_BOT_ID`（当前纯工作流不要设置；仅在工作流依赖 Bot 数据库或变量时设置）
 
 上线前在 EdgeOne 为 `/api/contract-review` 添加速率限制规则；当前函数不记录合同内容，只记录技术错误。
+
+EdgeOne 自动生成的 `edgeone.cool` 项目/部署域名属于预览访问通道。在中国大陆可用区或全球含中国大陆可用区，预览链接的 `eo_time`、`eo_token` 只有三小时有效。前端会把有效签名继续传给 API，便于联调；要供作品集访客长期公开访问，必须绑定自定义域名。
 
 ## Open questions
 

@@ -14,12 +14,19 @@
 | T-03 | 提交有效合同 | 显示 Coze 返回的风险与修改建议 | Passed: mocked API; blocked for live API |
 | T-04 | 点击风险项 | 左侧定位到对应原文摘录 | Blocked: waiting for Coze API |
 | T-05 | Token 泄露检查 | 构建产物不包含 API Token | Planned |
+| T-06 | EdgeOne 限时预览链接 | API 请求继承 `eo_time` 与 `eo_token` | Passed: automated |
 
 ## Execution summary
 
-- Automated: `npm test` passed (11 tests); `npm run build` passed.
+- Automated: `npm test` passed (12 tests); `npm run build` passed; Cloud Function syntax check passed.
 - Manual: local desktop layout and example-text loading passed.
 - Blocked: Coze workflow publish and EdgeOne environment configuration.
+
+## Defects
+
+| ID | Problem | Severity | Impact | Status |
+|---|---|---|---|---|
+| D-01 | EdgeOne 预览签名未透传给 API，返回 `eo_time missing` 401 | P0 | 合同审查完全不可用 | Fixed locally, waiting for deployment |
 
 ## Remaining risks
 

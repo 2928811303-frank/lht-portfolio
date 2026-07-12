@@ -143,6 +143,38 @@ describe('AI PM portfolio', () => {
     vi.unstubAllGlobals();
   });
 
+  it('forwards EdgeOne preview authorization parameters to the API route', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        review: {
+          overall_risk: { score: 10, level: '低风险', summary: [] },
+          risk_items: [],
+          compliance_items: [],
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState(
+      {},
+      '',
+      '/dashboard/cases/legal-agent?eo_time=123456&eo_token=preview-token&ignored=value',
+    );
+    render(<App />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: '合同文本输入' }), {
+      target: { value: '测试合同文本' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '开始审查' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/contract-review?eo_time=123456&eo_token=preview-token',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    vi.unstubAllGlobals();
+  });
+
   it('renders the Zawudijiao case as a product management full-stack design story', () => {
     window.history.pushState({}, '', '/cases/zawudijiao');
 

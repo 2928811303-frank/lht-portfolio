@@ -22,15 +22,22 @@
 
 ### Blockers
 
-- 需要在 Coze 手动更新代码节点、发布 API 服务。
-- 需要在 EdgeOne 手动配置环境变量并部署。
+- EdgeOne 默认 `edgeone.cool` 预览域名需要限时签名，公开体验仍需绑定自定义域名。
+- 修复提交并部署后，需要通过新的有效预览链接进行 Coze API 联调。
 
 ### Verification
 
-- `npm test`: passed, 11 tests.
+- `npm test`: passed, 12 tests.
 - `npm run build`: passed.
 - 本地浏览器：已确认双栏布局、示例合同加载、空结果状态与测评成果顺序。
 - 未验证：真实 Coze API 调用、EdgeOne Functions 部署、生产环境速率限制。
+
+### 2026-07-12 线上故障修复
+
+- 证据：线上页面与 `/api/contract-review` 均返回 EdgeOne 401，响应头为 `X-EOP-MSG: eo_time missing`，请求尚未进入 Coze。
+- 修复：前端将预览链接的 `eo_time`、`eo_token` 透传到函数请求；函数区分配置缺失、Coze 鉴权、工作流未发布、参数错误与输出映射错误。
+- 权限决策：当前工作流不依赖 Bot 资源，默认移除 `COZE_BOT_ID`，只要求 Token 可访问已发布工作流所在空间。
+- 验证：`node --check`、12 项 Vitest 与生产构建全部通过；线上复测等待新部署与有效预览链接。
 
 ## Recommended next step
 

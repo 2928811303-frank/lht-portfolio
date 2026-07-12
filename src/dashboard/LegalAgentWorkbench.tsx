@@ -45,6 +45,19 @@ function isReviewResult(value: unknown): value is ReviewResult {
   return typeof value === 'object' && value !== null;
 }
 
+function getContractReviewEndpoint() {
+  const previewParams = new URLSearchParams();
+  const currentParams = new URLSearchParams(window.location.search);
+
+  ['eo_time', 'eo_token'].forEach((key) => {
+    const value = currentParams.get(key);
+    if (value) previewParams.set(key, value);
+  });
+
+  const query = previewParams.toString();
+  return query ? `/api/contract-review?${query}` : '/api/contract-review';
+}
+
 export function LegalAgentWorkbench() {
   const [contractText, setContractText] = useState('');
   const [result, setResult] = useState<ReviewResult | null>(null);
@@ -82,16 +95,20 @@ export function LegalAgentWorkbench() {
     setSelectedExcerpt('');
 
     try {
-      const response = await fetch('/api/contract-review', {
+      const response = await fetch(getContractReviewEndpoint(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contractText: text }),
       });
       const payload: unknown = await response.json().catch(() => null);
+      const fallbackMessage =
+        response.status === 401 && window.location.hostname.endsWith('.edgeone.cool')
+          ? 'EdgeOne 预览授权已失效，请使用控制台生成的新预览链接；公开体验需绑定自定义域名。'
+          : '暂时无法完成审查，请稍后重试。';
       const message =
         typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
           ? payload.message
-          : '暂时无法完成审查，请稍后重试。';
+          : fallbackMessage;
       const review =
         typeof payload === 'object' && payload !== null && 'review' in payload && isReviewResult(payload.review)
           ? payload.review
