@@ -147,8 +147,9 @@ export const cases: PortfolioCase[] = [
       },
     ],
     video: {
-      title: '演示视频待补充',
-      description: '将展示：粘贴合同、风险定位与结构化审查报告的完整体验。',
+      title: '合同审查演示',
+      description: '粘贴合同、风险定位与结构化审查报告的完整体验。',
+      href: '/videos/legal-agent-demo.mp4',
     },
     highlights: [
       {
@@ -220,8 +221,9 @@ export const cases: PortfolioCase[] = [
     ],
     externalLinks: [{ label: '企业内部项目，暂不开放体验地址' }],
     video: {
-      title: '企业场景演示待补充',
-      description: '建议展示：自然语言提问 → 受控数据查询 → 经营解读 → 审计证据回溯。',
+      title: '鼎升平台演示',
+      description: '自然语言提问、受控数据查询、经营解读与审计证据回溯。',
+      href: '/videos/pharma-platform-demo.mp4',
     },
     highlights: [
       {
@@ -292,8 +294,9 @@ export const cases: PortfolioCase[] = [
     ],
     externalLinks: [{ label: '桌面端原型，暂不开放下载' }],
     video: {
-      title: '游戏内任务演示待补充',
-      description: '建议展示：指令下达、任务状态、采集/交付、风险中断与结果核验。',
+      title: '语音指挥收集木头',
+      description: '从指令下达、任务状态到采集、交付与结果核验的游戏内流程。',
+      href: '/videos/ai-game-teammate-demo.mp4',
     },
     highlights: [
       {
@@ -368,8 +371,9 @@ export const cases: PortfolioCase[] = [
       },
     ],
     video: {
-      title: '产品演示待补充',
-      description: '将展示：浏览、发布、审核、联系方式延迟展示与下架管理的完整链路。',
+      title: '杂物地窖功能演示',
+      description: '浏览、发布、审核、联系方式延迟展示与下架管理的完整链路。',
+      href: '/videos/zawudijiao-demo.mp4',
     },
     highlights: [
       {
