@@ -1,14 +1,14 @@
 // @vitest-environment node
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import contractReview, { config } from './contract-review';
+import contractReview, { config } from '../../netlify/functions/contract-review';
 
 type NetlifyEnv = Record<string, string | undefined>;
 
 function setNetlifyEnv(values: NetlifyEnv) {
-  (globalThis as typeof globalThis & { Netlify: { env: { get(name: string): string | undefined } } }).Netlify = {
-    env: { get: (name) => values[name] },
-  };
+  (globalThis as typeof globalThis & { Netlify: typeof Netlify }).Netlify = {
+    env: { get: (name: string) => values[name] },
+  } as unknown as typeof Netlify;
 }
 
 afterEach(() => {
