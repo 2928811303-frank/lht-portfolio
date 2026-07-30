@@ -74,6 +74,18 @@ function ProjectCard({ item, tone }: { item: PortfolioCase; tone: 'mint' | 'sage
 }
 
 function DashboardHome() {
+  const caseTones: Record<string, 'mint' | 'sage' | 'purple' | 'coral'> = {
+    'legal-agent': 'mint',
+    'pharma-supply-chain': 'purple',
+    'ai-game-companion': 'coral',
+    zawudijiao: 'sage',
+  };
+  const featuredCases = [...cases].sort((left, right) => {
+    if (left.slug === 'pharma-supply-chain') return -1;
+    if (right.slug === 'pharma-supply-chain') return 1;
+    return 0;
+  });
+
   return (
     <>
       <DashboardHeader />
@@ -110,8 +122,8 @@ function DashboardHome() {
         </section>
 
         <section id="dashboard-cases" className="dashboard-project-grid" aria-label="精选案例">
-          {cases.map((item, index) => (
-            <ProjectCard key={item.slug} item={item} tone={(['mint', 'purple', 'coral', 'sage'] as const)[index % 4]} />
+          {featuredCases.map((item, index) => (
+            <ProjectCard key={item.slug} item={item} tone={caseTones[item.slug] || (['mint', 'purple', 'coral', 'sage'] as const)[index % 4]} />
           ))}
         </section>
 
@@ -264,26 +276,28 @@ function DashboardCasePage({ item }: { item: PortfolioCase }) {
           </aside>
         )}
 
-        <section className="dashboard-card dashboard-project-links">
-          <div>
-            <p className="dashboard-kicker">Project links</p>
-            <h2>体验入口</h2>
-          </div>
-          <div>
-            {item.externalLinks.map((link) =>
-              link.href ? (
-                <a key={link.label} href={link.href} target="_blank" rel="noreferrer">
-                  {link.label}
-                  <ArrowUpRight size={18} />
-                </a>
-              ) : (
-                <span className="dashboard-disabled-link" key={link.label}>
-                  体验地址待补充
-                </span>
-              ),
-            )}
-          </div>
-        </section>
+        {item.externalLinks.length > 0 && (
+          <section className="dashboard-card dashboard-project-links">
+            <div>
+              <p className="dashboard-kicker">Project links</p>
+              <h2>体验入口</h2>
+            </div>
+            <div>
+              {item.externalLinks.map((link) =>
+                link.href ? (
+                  <a key={link.label} href={link.href} target="_blank" rel="noreferrer">
+                    {link.label}
+                    <ArrowUpRight size={18} />
+                  </a>
+                ) : (
+                  <span className="dashboard-disabled-link" key={link.label}>
+                    体验地址待补充
+                  </span>
+                ),
+              )}
+            </div>
+          </section>
+        )}
       </article>
     </>
   );

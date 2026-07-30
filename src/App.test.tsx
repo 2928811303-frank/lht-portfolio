@@ -22,7 +22,7 @@ describe('AI PM portfolio', () => {
 
   it('renders the dashboard Bento overview from shared portfolio data', () => {
     window.history.pushState({}, '', '/dashboard');
-    render(<App />);
+    const view = render(<App />);
 
     expect(screen.getByText(profile.oneLiner)).toBeInTheDocument();
     expect(screen.getAllByText(cases[0].shortTitle).length).toBeGreaterThan(0);
@@ -35,6 +35,14 @@ describe('AI PM portfolio', () => {
     expect(screen.queryByText('Notes / 后续分享')).not.toBeInTheDocument();
     expect(screen.queryByText('游戏彩蛋')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '方法' })).not.toBeInTheDocument();
+    expect(view.container.querySelector('.dashboard-project-card')).toHaveTextContent('医药经营决策平台');
+  });
+
+  it('omits the unavailable experience entry for the internal pharma project', () => {
+    window.history.pushState({}, '', '/dashboard/cases/pharma-supply-chain');
+    const view = render(<App />);
+
+    expect(view.container.querySelector('.dashboard-project-links')).not.toBeInTheDocument();
   });
 
   it.each(cases)('renders dashboard case $slug from shared data', (item) => {

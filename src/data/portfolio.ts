@@ -217,7 +217,7 @@ export const cases: PortfolioCase[] = [
       { label: '经营分析视角', value: '5 类', note: '资金、周转、供需、商品、临期残次' },
       { label: 'P2 边界', value: '2 项', note: '跨企业配置与订阅闭环持续验证' },
     ],
-    externalLinks: [{ label: '企业内部项目，暂不开放体验地址' }],
+    externalLinks: [],
     video: {
       title: '鼎升平台演示',
       description: '自然语言提问、受控数据查询、经营解读与审计证据回溯。',
