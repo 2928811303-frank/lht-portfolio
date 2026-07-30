@@ -30,6 +30,22 @@ type ReviewResult = {
   disclaimer?: string;
 };
 
+type ReportItem = {
+  kind: 'risk' | 'compliance';
+  id?: string;
+  clauseName?: string;
+  label?: string;
+  detail?: string;
+  suggestion?: string;
+  excerpt?: string;
+};
+
+type TextLocation = {
+  start: number;
+  end: number;
+  label: string;
+};
+
 const exampleContract = `《独家直播经纪合作协议》
 甲方：XX文化传媒有限公司
 乙方：[你的名字]
@@ -161,6 +177,89 @@ function getResponseFallbackMessage(status: number) {
   return '暂时无法完成审查，请稍后重试。';
 }
 
+function normalizeForMatch(value: string) {
+  return value.toLowerCase().replace(/[\s，。；：、,.!?！？()（）《》“”"'【】\[\]<>]/g, '');
+}
+
+function findTextRange(text: string, query?: string): TextLocation | null {
+  const target = String(query || '').trim();
+  if (!target) return null;
+
+  const exactStart = text.indexOf(target);
+  if (exactStart >= 0) {
+    return { start: exactStart, end: exactStart + target.length, label: target };
+  }
+
+  // Coze 有时会折叠换行、空格或全角标点。保留原始索引映射后再匹配，避免因此失去定位能力。
+  const normalizedText: string[] = [];
+  const originalIndexes: number[] = [];
+  for (let index = 0; index < text.length; index += 1) {
+    const normalized = normalizeForMatch(text[index]);
+    if (normalized) {
+      normalizedText.push(normalized);
+      originalIndexes.push(index);
+    }
+  }
+  const normalizedTarget = normalizeForMatch(target);
+  const normalizedStart = normalizedText.join('').indexOf(normalizedTarget);
+  if (normalizedStart < 0) return null;
+
+  const start = originalIndexes[normalizedStart];
+  const endIndex = normalizedStart + normalizedTarget.length - 1;
+  const end = (originalIndexes[endIndex] ?? start) + 1;
+  return { start, end, label: text.slice(start, end) };
+}
+
+function getClauseSections(text: string) {
+  const headingPattern = /^\s*第[一二三四五六七八九十百千万\d]+条[^\n]*/gm;
+  const headings = [...text.matchAll(headingPattern)];
+  return headings.map((heading, index) => {
+    const start = heading.index ?? 0;
+    const end = index + 1 < headings.length ? headings[index + 1].index ?? text.length : text.length;
+    return { start, end, title: heading[0], content: text.slice(start, end) };
+  });
+}
+
+function getClauseSearchTerms(clauseName?: string) {
+  const compactName = normalizeForMatch(clauseName || '');
+  const terms = [compactName];
+  const aliases: Array<{ pattern: RegExp; terms: string[] }> = [
+    { pattern: /合同标的|合作内容|履行内容|服务内容/, terms: ['合作内容', '合作要求', '合同标的'] },
+    { pattern: /价格|支付|费用|结算|收益|报酬/, terms: ['收益分配', '费用', '结算', '支付'] },
+    { pattern: /违约|赔偿|解除/, terms: ['违约责任', '违约金', '解除合同'] },
+    { pattern: /争议|仲裁|管辖/, terms: ['争议解决', '仲裁', '管辖'] },
+    { pattern: /期限|有效期/, terms: ['合作期限', '合同期限'] },
+  ];
+  aliases.forEach((group) => {
+    if (group.pattern.test(compactName)) terms.push(...group.terms.map(normalizeForMatch));
+  });
+  return terms.filter((term) => term.length >= 2);
+}
+
+function resolveLocation(text: string, item: ReportItem): TextLocation | null {
+  const excerptLocation = findTextRange(text, item.excerpt);
+  if (excerptLocation) return excerptLocation;
+
+  const clauseNameLocation = findTextRange(text, item.clauseName);
+  if (clauseNameLocation) return clauseNameLocation;
+
+  const terms = getClauseSearchTerms(item.clauseName);
+  const sections = getClauseSections(text);
+  const bestSection = sections
+    .map((section) => ({
+      section,
+      score: terms.reduce((score, term) => score + (normalizeForMatch(section.title).includes(term) ? 10 : 0) + (normalizeForMatch(section.content).includes(term) ? 1 : 0), 0),
+    }))
+    .sort((first, second) => second.score - first.score)[0];
+
+  if (!bestSection || bestSection.score === 0) return null;
+  return {
+    start: bestSection.section.start,
+    end: bestSection.section.end,
+    label: bestSection.section.title.trim(),
+  };
+}
+
 export function LegalAgentWorkbench() {
   const [contractText, setContractText] = useState('');
   const [result, setResult] = useState<ReviewResult | null>(null);
@@ -170,19 +269,18 @@ export function LegalAgentWorkbench() {
   const [selectedExcerpt, setSelectedExcerpt] = useState('');
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
-  const locateExcerpt = (excerpt?: string) => {
-    const cleanExcerpt = String(excerpt || '').trim();
-    if (!cleanExcerpt) return;
+  const locateReportItem = (item: ReportItem) => {
+    const location = resolveLocation(contractText, item);
+    if (!location) return;
 
-    setSelectedExcerpt(cleanExcerpt);
-    const start = contractText.indexOf(cleanExcerpt);
+    setSelectedExcerpt(location.label);
     const element = textAreaRef.current;
-    if (start < 0 || !element) return;
+    if (!element) return;
 
     element.focus();
-    element.setSelectionRange(start, start + cleanExcerpt.length);
+    element.setSelectionRange(location.start, location.end);
     const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight) || 24;
-    const linesBefore = contractText.slice(0, start).split('\n').length - 1;
+    const linesBefore = contractText.slice(0, location.start).split('\n').length - 1;
     element.scrollTop = Math.max(0, linesBefore * lineHeight - element.clientHeight / 3);
   };
 
@@ -350,13 +448,14 @@ export function LegalAgentWorkbench() {
                   const isRisk = item.kind === 'risk';
                   const title = item.clauseName || '未命名条款';
                   const detail = item.detail;
-                  const excerpt = item.excerpt;
+                  const location = resolveLocation(contractText, item);
                   return (
                     <button
                       type="button"
                       className="dashboard-report-item"
                       key={item.id || `${title}-${index}`}
-                      onClick={() => locateExcerpt(excerpt)}
+                      onClick={() => locateReportItem(item)}
+                      disabled={!location}
                     >
                       <span className={isRisk ? 'dashboard-report-level is-risk' : 'dashboard-report-level'}>
                         {item.label || (isRisk ? '风险' : '待修订')}
@@ -364,7 +463,8 @@ export function LegalAgentWorkbench() {
                       <b>{title}</b>
                       {detail && <p>{detail}</p>}
                       {!isRisk && item.suggestion && <p className="dashboard-report-suggestion">建议：{item.suggestion}</p>}
-                      {excerpt && <span className="dashboard-locate-link"><MapPin size={14} />定位原文</span>}
+                      {location && <span className="dashboard-locate-link"><MapPin size={14} />定位原文</span>}
+                      {!location && <span className="dashboard-locate-link">未能匹配原文</span>}
                     </button>
                   );
                 })}

@@ -156,6 +156,47 @@ describe('AI PM portfolio', () => {
     vi.unstubAllGlobals();
   });
 
+  it('locates every review item when Coze only returns a clause name', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        review: {
+          overall_risk: { score: 75, level: '高风险', summary: [] },
+          risk_items: [
+            { id: 'risk-subject', clause_name: '合同标的', level: '中', reason: '履约要求较多。' },
+            { id: 'risk-payment', clause_name: '价格与支付条款', level: '中', reason: '成本扣除不透明。' },
+            { id: 'risk-breach', clause_name: '违约责任', level: '高', reason: '违约金过高。' },
+          ],
+          compliance_items: [
+            { id: 'compliance-dispute', clause_name: '争议解决方式', status: '不合规', overview: '仲裁地对乙方不利。' },
+          ],
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/dashboard/cases/legal-agent');
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '加载示例' }));
+    fireEvent.click(screen.getByRole('button', { name: '开始审查' }));
+
+    await waitFor(() => expect(screen.getAllByText('定位原文')).toHaveLength(4));
+    const contractInput = screen.getByRole('textbox', { name: '合同文本输入' }) as HTMLTextAreaElement;
+
+    fireEvent.click(screen.getByRole('button', { name: /合同标的/ }));
+    expect(contractInput.value.slice(contractInput.selectionStart, contractInput.selectionEnd)).toContain('第二条 合作内容与要求');
+
+    fireEvent.click(screen.getByRole('button', { name: /价格与支付条款/ }));
+    expect(contractInput.value.slice(contractInput.selectionStart, contractInput.selectionEnd)).toContain('第三条 收益分配');
+
+    fireEvent.click(screen.getByRole('button', { name: /违约责任/ }));
+    expect(contractInput.value.slice(contractInput.selectionStart, contractInput.selectionEnd)).toBe('违约责任');
+
+    fireEvent.click(screen.getByRole('button', { name: /争议解决方式/ }));
+    expect(contractInput.value.slice(contractInput.selectionStart, contractInput.selectionEnd)).toContain('第五条 争议解决');
+    vi.unstubAllGlobals();
+  });
+
   it('parses the domestic Coze workflow event stream', async () => {
     const workflowOutput = {
       output: '报告正文',
