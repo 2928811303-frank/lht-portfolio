@@ -82,4 +82,4 @@
 - 每个案例增加视频模块：未填链接时显示录制中，后续仅需在 `src/data/portfolio.ts` 增加 `video.href` 即可启用观看入口。
 - 验证：`npm test` 通过（21 项）；`npm run build` 通过。
 - 部署决策：正式作品集改用 Netlify，现有 `netlify.toml` 已包含 Vite 构建、SPA 重定向和 Functions 目录。`/api/contract-review` 已迁移为 `netlify/functions/contract-review.ts`，保持原有 SSE 转发和客户端 API 路径不变。
-- 未验证：需要在 Netlify 项目配置 `COZE_WORKFLOW_ID`、`COZE_API_TOKEN`（可选 `COZE_API_BASE_URL`、`COZE_BOT_ID`）后，再做真实 Coze SSE 部署调用。
+- 部署验证：生产站点 `https://lht-portfolio.netlify.app` 已部署，`/api/contract-review` 已加载 Netlify 环境变量。空合同请求返回 400 “请先输入合同文本”，而非 503 配置缺失，证明函数和密钥配置已生效。真实 Coze SSE 审查仍应由使用者在界面中提交示例合同完成体验验收。
