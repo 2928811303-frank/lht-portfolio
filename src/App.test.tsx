@@ -29,23 +29,12 @@ describe('AI PM portfolio', () => {
     cases.forEach(({ shortTitle }) => {
       expect(screen.getAllByText(shortTitle).length).toBeGreaterThan(0);
     });
-    expect(screen.getByText('用项目细节说明判断')).toBeInTheDocument();
     expect(screen.getByText(profile.email)).toBeInTheDocument();
-  });
-
-  it('expands and collapses the dashboard game easter egg', () => {
-    window.history.pushState({}, '', '/dashboard');
-    render(<App />);
-
-    const toggle = screen.getByRole('button', { name: '展开游戏彩蛋' });
-    expect(screen.queryByText('小游戏入口预留中。')).not.toBeInTheDocument();
-
-    fireEvent.click(toggle);
-    expect(screen.getByText('小游戏入口预留中。')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '收起游戏彩蛋' })).toHaveAttribute('aria-expanded', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: '收起游戏彩蛋' }));
-    expect(screen.queryByText('小游戏入口预留中。')).not.toBeInTheDocument();
+    expect(screen.queryByText('湖南第一师范 · 人工智能本科')).not.toBeInTheDocument();
+    expect(screen.queryByText('用项目细节说明判断')).not.toBeInTheDocument();
+    expect(screen.queryByText('Notes / 后续分享')).not.toBeInTheDocument();
+    expect(screen.queryByText('游戏彩蛋')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '方法' })).not.toBeInTheDocument();
   });
 
   it.each(cases)('renders dashboard case $slug from shared data', (item) => {
@@ -69,15 +58,12 @@ describe('AI PM portfolio', () => {
     expect(screen.getByRole('link', { name: '返回工作台' })).toHaveAttribute('href', '/dashboard');
   });
 
-  it('renders the homepage positioning, project method, completed cases, and contact without Power AI', () => {
+  it('renders the homepage positioning, completed cases, and contact without Power AI', () => {
     window.history.pushState({}, '', '/');
 
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'AI 应用产品经理' })).toBeInTheDocument();
-    expect(screen.getByText(/先缩范围/)).toBeInTheDocument();
-    expect(screen.getByText(/让结果可核验/)).toBeInTheDocument();
-    expect(screen.getByText(/留出 P2 边界/)).toBeInTheDocument();
     expect(screen.getAllByText(/法律 Agent/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/医药经营决策平台/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/AI 游戏队友/).length).toBeGreaterThan(0);

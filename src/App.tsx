@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Mail, Menu, Phone, X } from 'lucide-react';
+import { ExternalLink, Mail, Phone } from 'lucide-react';
 import clsx from 'clsx';
-import { capabilities, cases, notesPreview, profile, type PortfolioCase } from './data/portfolio';
+import { capabilities, cases, profile, type PortfolioCase } from './data/portfolio';
 import { DashboardApp } from './dashboard/DashboardApp';
 
 function usePathname() {
@@ -68,7 +68,6 @@ function Header() {
 
       <nav aria-label="主导航" className="main-nav">
         <SiteLink href="/#cases">Cases</SiteLink>
-        <SiteLink href="/#notes">Notes</SiteLink>
         <SiteLink href="/#contact">Contact</SiteLink>
       </nav>
     </header>
@@ -82,9 +81,7 @@ function Hero() {
         <p className="eyebrow">Portfolio 2026</p>
         <h1>{profile.title}</h1>
         <p className="hero-lede">{profile.oneLiner}</p>
-        <p className="hero-meta">
-          {profile.name} · {profile.education}
-        </p>
+        <p className="hero-meta">{profile.name}</p>
         <div className="hero-actions">
           <a href="#cases" className="button button-primary">
             查看案例
@@ -167,42 +164,6 @@ function CasesSection() {
   );
 }
 
-function NotesAndLab() {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <section className="notes-lab" id="notes" aria-labelledby="notes-title">
-      <article className="notes-panel">
-        <p className="eyebrow">Notes</p>
-        <h2 id="notes-title">{notesPreview.title}</h2>
-        <p>{notesPreview.description}</p>
-      </article>
-
-      <article className="lab-panel">
-        <div>
-          <p className="eyebrow">Creative Lab</p>
-          <h2>折叠彩蛋</h2>
-          <p>旧站小游戏后续会作为轻量实验入口懒加载，不进入主导航，也不影响求职案例阅读。</p>
-        </div>
-        <button type="button" className="button button-secondary" onClick={() => setOpen((value) => !value)}>
-          {open ? <X size={18} /> : <Menu size={18} />}
-          {open ? '收起彩蛋' : '展开彩蛋'}
-        </button>
-        {open && (
-          <div className="lab-placeholder">
-            <div className="pixel-row">
-              <span />
-              <span />
-              <span />
-            </div>
-            <p>小游戏入口预留中。实现阶段会从旧站迁移并默认折叠加载。</p>
-          </div>
-        )}
-      </article>
-    </section>
-  );
-}
-
 function ContactSection() {
   return (
     <section className="contact-section" id="contact" aria-labelledby="contact-title">
@@ -232,7 +193,6 @@ function HomePage() {
       <Hero />
       <CapabilitiesSection />
       <CasesSection />
-      <NotesAndLab />
       <ContactSection />
     </>
   );

@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Mail, Menu, Phone, Play, Sparkles, X } from 'lucide-react';
-import { cases, notesPreview, profile, type PortfolioCase } from '../data/portfolio';
+import { type ReactNode } from 'react';
+import { ArrowRight, ArrowUpRight, Mail, Phone, Play, Sparkles } from 'lucide-react';
+import { cases, profile, type PortfolioCase } from '../data/portfolio';
 import { LegalAgentWorkbench } from './LegalAgentWorkbench';
 import './dashboard.css';
 
@@ -41,7 +41,6 @@ function DashboardHeader() {
           首页
         </DashboardLink>
         <a href="#dashboard-cases">案例</a>
-        <a href="#dashboard-method">方法</a>
         <a href="#dashboard-contact">联系</a>
       </nav>
     </header>
@@ -75,8 +74,6 @@ function ProjectCard({ item, tone }: { item: PortfolioCase; tone: 'mint' | 'sage
 }
 
 function DashboardHome() {
-  const [gameOpen, setGameOpen] = useState(false);
-
   return (
     <>
       <DashboardHeader />
@@ -104,7 +101,6 @@ function DashboardHome() {
             <div>
               <p className="dashboard-kicker">Profile</p>
               <strong>{profile.name}</strong>
-              <p>{profile.education}</p>
             </div>
             <span className="dashboard-available">
               <i />
@@ -134,71 +130,6 @@ function DashboardHome() {
             <span>Delivery</span>
             <strong>0→1</strong>
             <p>产品与全栈交付</p>
-          </article>
-        </section>
-
-        <section id="dashboard-method" className="dashboard-section">
-          <div className="dashboard-section-heading">
-            <div>
-              <p className="dashboard-kicker">Case method</p>
-              <h2>用项目细节说明判断</h2>
-            </div>
-            <p>这里不重复简历的能力清单；每个案例都按“关键取舍—功能闭环—测试证据—P2 边界”展开。</p>
-          </div>
-          <div className="dashboard-method-grid">
-            <article className="dashboard-card dashboard-method-card">
-              <span>01</span>
-              <h3>先缩范围</h3>
-              <p>先选择能形成闭环的高频场景，并明确不做什么。</p>
-            </article>
-            <article className="dashboard-card dashboard-method-card">
-              <span>02</span>
-              <h3>让结果可核验</h3>
-              <p>用权威数据、状态机或测试用例、而不是用模型自评来定义完成。</p>
-            </article>
-            <article className="dashboard-card dashboard-method-card">
-              <span>03</span>
-              <h3>留出 P2 边界</h3>
-              <p>把未验证的扩展归入 P2，先在真实场景补齐边缘路径。</p>
-            </article>
-          </div>
-        </section>
-
-        <section className="dashboard-bottom-grid">
-          <article className="dashboard-card dashboard-notes-card">
-            <p className="dashboard-kicker">Notes</p>
-            <h2>{notesPreview.title}</h2>
-            <p>{notesPreview.description}</p>
-            <span className="dashboard-coming-soon">Coming soon</span>
-          </article>
-
-          <article className="dashboard-card dashboard-game-card">
-            <div>
-              <p className="dashboard-kicker">Creative lab</p>
-              <h2>游戏彩蛋</h2>
-              <p>给认真翻到这里的人，留一点不那么正经的东西。</p>
-            </div>
-            <button
-              type="button"
-              className="dashboard-game-toggle"
-              aria-expanded={gameOpen}
-              onClick={() => setGameOpen((value) => !value)}
-            >
-              {gameOpen ? <X size={18} /> : <Menu size={18} />}
-              {gameOpen ? '收起游戏彩蛋' : '展开游戏彩蛋'}
-            </button>
-            {gameOpen && (
-              <div className="dashboard-game-panel">
-                <div className="dashboard-pixel-row" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <strong>小游戏入口预留中。</strong>
-                <p>后续会把旧站小游戏迁移到这里，保持默认折叠，不打断案例阅读。</p>
-              </div>
-            )}
           </article>
         </section>
 

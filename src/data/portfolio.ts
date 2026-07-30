@@ -20,7 +20,6 @@ export interface Profile {
   name: string;
   title: string;
   oneLiner: string;
-  education: string;
   email: string;
   phone: string;
 }
@@ -74,7 +73,6 @@ export const profile: Profile = {
   name: '李豪涛',
   title: 'AI 应用产品经理',
   oneLiner: '把模型能力转成可落地、可验证、可迭代的产品方案。',
-  education: '湖南第一师范 · 人工智能本科',
   email: '17718964612@163.com',
   phone: '17718964612',
 };
@@ -448,8 +446,3 @@ export const cases: PortfolioCase[] = [
     ],
   },
 ];
-
-export const notesPreview = {
-  title: 'Notes / 后续分享',
-  description: '后续会放 AI 产品拆解、工具实践、读书笔记和项目复盘。首版只保留轻入口，不抢求职主线。',
-};
