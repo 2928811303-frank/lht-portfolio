@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Mail, Menu, Phone, Sparkles, X } from 'lucide-react';
-import { capabilities, cases, notesPreview, profile, type PortfolioCase } from '../data/portfolio';
+import { ArrowRight, ArrowUpRight, Mail, Menu, Phone, Play, Sparkles, X } from 'lucide-react';
+import { cases, notesPreview, profile, type PortfolioCase } from '../data/portfolio';
 import { LegalAgentWorkbench } from './LegalAgentWorkbench';
 import './dashboard.css';
 
@@ -41,14 +41,14 @@ function DashboardHeader() {
           首页
         </DashboardLink>
         <a href="#dashboard-cases">案例</a>
-        <a href="#dashboard-capabilities">能力</a>
+        <a href="#dashboard-method">方法</a>
         <a href="#dashboard-contact">联系</a>
       </nav>
     </header>
   );
 }
 
-function ProjectCard({ item, tone }: { item: PortfolioCase; tone: 'mint' | 'sage' }) {
+function ProjectCard({ item, tone }: { item: PortfolioCase; tone: 'mint' | 'sage' | 'purple' | 'coral' }) {
   return (
     <article className={`dashboard-project-card dashboard-project-${tone}`}>
       <div className="dashboard-project-topline">
@@ -114,8 +114,9 @@ function DashboardHome() {
         </section>
 
         <section id="dashboard-cases" className="dashboard-project-grid" aria-label="精选案例">
-          <ProjectCard item={cases[0]} tone="mint" />
-          <ProjectCard item={cases[1]} tone="sage" />
+          {cases.map((item, index) => (
+            <ProjectCard key={item.slug} item={item} tone={(['mint', 'purple', 'coral', 'sage'] as const)[index % 4]} />
+          ))}
         </section>
 
         <section className="dashboard-metric-grid" aria-label="关键成果">
@@ -136,26 +137,30 @@ function DashboardHome() {
           </article>
         </section>
 
-        <section id="dashboard-capabilities" className="dashboard-section">
+        <section id="dashboard-method" className="dashboard-section">
           <div className="dashboard-section-heading">
             <div>
-              <p className="dashboard-kicker">Capability map</p>
-              <h2>把判断落到交付</h2>
+              <p className="dashboard-kicker">Case method</p>
+              <h2>用项目细节说明判断</h2>
             </div>
-            <p>从问题定义到上线验证，我关心的不只是功能做出来，而是它为什么值得做、如何证明有效。</p>
+            <p>这里不重复简历的能力清单；每个案例都按“关键取舍—功能闭环—测试证据—P2 边界”展开。</p>
           </div>
-
-          <div className="dashboard-capability-grid">
-            {capabilities.map(({ title, summary, proof, Icon }, index) => (
-              <article className={`dashboard-card dashboard-capability-card tone-${index % 3}`} key={title}>
-                <span className="dashboard-icon-box">
-                  <Icon size={21} />
-                </span>
-                <h3>{title}</h3>
-                <p>{summary}</p>
-                <span className="dashboard-proof">{proof}</span>
-              </article>
-            ))}
+          <div className="dashboard-method-grid">
+            <article className="dashboard-card dashboard-method-card">
+              <span>01</span>
+              <h3>先缩范围</h3>
+              <p>先选择能形成闭环的高频场景，并明确不做什么。</p>
+            </article>
+            <article className="dashboard-card dashboard-method-card">
+              <span>02</span>
+              <h3>让结果可核验</h3>
+              <p>用权威数据、状态机或测试用例、而不是用模型自评来定义完成。</p>
+            </article>
+            <article className="dashboard-card dashboard-method-card">
+              <span>03</span>
+              <h3>留出 P2 边界</h3>
+              <p>把未验证的扩展归入 P2，先在真实场景补齐边缘路径。</p>
+            </article>
           </div>
         </section>
 
@@ -245,6 +250,25 @@ function DashboardCasePage({ item }: { item: PortfolioCase }) {
         </section>
 
         {item.slug === 'legal-agent' && <LegalAgentWorkbench />}
+
+        <section className="dashboard-card dashboard-video-panel" aria-label="项目演示视频">
+          <div className="dashboard-video-icon">
+            <Play size={20} fill="currentColor" />
+          </div>
+          <div>
+            <p className="dashboard-kicker">Demo video</p>
+            <h2>{item.video.title}</h2>
+            <p>{item.video.description}</p>
+          </div>
+          {item.video.href ? (
+            <a href={item.video.href} target="_blank" rel="noreferrer">
+              观看演示
+              <ArrowUpRight size={18} />
+            </a>
+          ) : (
+            <span>录制中</span>
+          )}
+        </section>
 
         <section className="dashboard-metric-grid dashboard-case-metrics" aria-label="人工测评成果">
           {item.metrics.map((metric) => (

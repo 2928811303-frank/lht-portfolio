@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import App from './App';
-import { capabilities, cases, profile } from './data/portfolio';
+import { cases, profile } from './data/portfolio';
 
 describe('AI PM portfolio', () => {
   it('renders the dashboard homepage at the root and keeps the dashboard route working', () => {
@@ -26,10 +26,10 @@ describe('AI PM portfolio', () => {
 
     expect(screen.getByText(profile.oneLiner)).toBeInTheDocument();
     expect(screen.getAllByText(cases[0].shortTitle).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(cases[1].shortTitle).length).toBeGreaterThan(0);
-    capabilities.forEach(({ title }) => {
-      expect(screen.getByText(title)).toBeInTheDocument();
+    cases.forEach(({ shortTitle }) => {
+      expect(screen.getAllByText(shortTitle).length).toBeGreaterThan(0);
     });
+    expect(screen.getByText('用项目细节说明判断')).toBeInTheDocument();
     expect(screen.getByText(profile.email)).toBeInTheDocument();
   });
 
@@ -69,16 +69,18 @@ describe('AI PM portfolio', () => {
     expect(screen.getByRole('link', { name: '返回工作台' })).toHaveAttribute('href', '/dashboard');
   });
 
-  it('renders the homepage positioning, capabilities, completed cases, and contact without Power AI', () => {
+  it('renders the homepage positioning, project method, completed cases, and contact without Power AI', () => {
     window.history.pushState({}, '', '/');
 
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'AI 应用产品经理' })).toBeInTheDocument();
-    expect(screen.getByText(/用户洞察/)).toBeInTheDocument();
-    expect(screen.getByText(/产品定义/)).toBeInTheDocument();
-    expect(screen.getByText(/AI\/全栈方案设计/)).toBeInTheDocument();
+    expect(screen.getByText(/先缩范围/)).toBeInTheDocument();
+    expect(screen.getByText(/让结果可核验/)).toBeInTheDocument();
+    expect(screen.getByText(/留出 P2 边界/)).toBeInTheDocument();
     expect(screen.getAllByText(/法律 Agent/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/医药经营决策平台/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/AI 游戏队友/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/杂物地窖/).length).toBeGreaterThan(0);
     expect(screen.getByText('17718964612@163.com')).toBeInTheDocument();
     expect(screen.getByText('17718964612')).toBeInTheDocument();

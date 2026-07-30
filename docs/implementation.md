@@ -74,3 +74,12 @@
 
 1. 提交并部署国内版 SSE 修复。
 2. 在线加载《独家直播经纪合作协议》，确认不再返回 4026/504，并最终显示结构化报告。
+
+### 2026-07-30 作品集案例与演示入口改版
+
+- 新增“医药供应链智能经营与合规决策平台”与“AI 游戏队友”两个案例，保留法律 Agent 和杂物地窖。
+- 首页不再展示简历式能力卡片；改为“缩范围—可核验结果—P2 边界”的案例阅读方法。
+- 每个案例增加视频模块：未填链接时显示录制中，后续仅需在 `src/data/portfolio.ts` 增加 `video.href` 即可启用观看入口。
+- 验证：`npm test` 通过（21 项）；`npm run build` 通过。
+- 部署决策：正式作品集改用 Netlify，现有 `netlify.toml` 已包含 Vite 构建、SPA 重定向和 Functions 目录。`/api/contract-review` 已迁移为 `netlify/functions/contract-review.ts`，保持原有 SSE 转发和客户端 API 路径不变。
+- 未验证：需要在 Netlify 项目配置 `COZE_WORKFLOW_ID`、`COZE_API_TOKEN`（可选 `COZE_API_BASE_URL`、`COZE_BOT_ID`）后，再做真实 Coze SSE 部署调用。

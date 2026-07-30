@@ -45,7 +45,7 @@ export interface PortfolioCase {
   subtitle: string;
   role: string;
   status: string;
-  theme: 'blue' | 'green';
+  theme: 'blue' | 'green' | 'purple' | 'coral';
   summary: string;
   tags: string[];
   metrics: Array<{
@@ -57,6 +57,11 @@ export interface PortfolioCase {
     label: string;
     href?: string;
   }>;
+  video: {
+    title: string;
+    description: string;
+    href?: string;
+  };
   highlights: Array<{
     title: string;
     description: string;
@@ -141,6 +146,10 @@ export const cases: PortfolioCase[] = [
         href: 'https://www.coze.cn/store/agent/7660028198910459947?bot_id=true',
       },
     ],
+    video: {
+      title: '演示视频待补充',
+      description: '将展示：粘贴合同、风险定位与结构化审查报告的完整体验。',
+    },
     highlights: [
       {
         title: '民法典知识库问答',
@@ -193,6 +202,150 @@ export const cases: PortfolioCase[] = [
     ],
   },
   {
+    slug: 'pharma-supply-chain',
+    title: '医药供应链智能经营与合规决策平台',
+    shortTitle: '医药经营决策平台',
+    subtitle: '把分散经营数据、合规知识与高频流程收敛为可追溯的 B 端 AI 工作台',
+    role: 'AI 产品经理 / 项目负责人',
+    status: '已在 6 家药企完成初步客户验证',
+    theme: 'purple',
+    summary:
+      '面向仓储、采购、运营与管理层，将库存、采购和销售口径统一到同一经营视图，再以合规问答与可订阅业务 Skill 降低固定分析流程对人工的依赖。',
+    tags: ['B 端 AI SaaS', '指标口径', 'RAG 合规问答', '权限与审计'],
+    metrics: [
+      { label: '初步客户验证', value: '6 家', note: '已推广使用的药企' },
+      { label: '固定流程处理时间', value: '-50%', note: '临期预警、库存分析等高频场景' },
+      { label: '经营分析视角', value: '5 类', note: '资金、周转、供需、商品、临期残次' },
+      { label: 'P2 边界', value: '2 项', note: '跨企业配置与订阅闭环持续验证' },
+    ],
+    externalLinks: [{ label: '企业内部项目，暂不开放体验地址' }],
+    video: {
+      title: '企业场景演示待补充',
+      description: '建议展示：自然语言提问 → 受控数据查询 → 经营解读 → 审计证据回溯。',
+    },
+    highlights: [
+      {
+        title: '先统一口径，再做 AI',
+        description: '围绕资金占用、周转效率、供需平衡、商品分层、临期残次五类问题，统一库存结构、ABC 分层、动销周期与采销存联动定义。',
+        Icon: Gauge,
+      },
+      {
+        title: '把高频分析收敛成 Skill',
+        description: '将临期预警、库存分析等重复流程产品化，用户无需每次从零组织报表或查询条件。',
+        Icon: Workflow,
+      },
+      {
+        title: '受控的企业 AI 边界',
+        description: '设计 ERP 语义适配、SQL 审阅、权限控制与审计追溯，避免把自然语言直接变成无约束的数据操作。',
+        Icon: LockKeyhole,
+      },
+      {
+        title: '以客户场景验证价值',
+        description: '优先验证经营分析、合规问答和流程辅助三类高频场景，而不是先堆叠泛化聊天能力。',
+        Icon: BadgeCheck,
+      },
+    ],
+    sections: [
+      {
+        title: '问题不是“缺一个聊天框”',
+        body: [
+          '仓储、采购、运营和管理层看到的是不同数据切面，固定分析又依赖人工整理。项目首先把问题定义为：让非技术人员在可控权限内，得到可解释的经营判断，而非直接替代业务决策。',
+          '因此，经营诊断、合规问答与流程辅助被拆成独立场景；每个场景都要能说明使用的数据口径、可执行范围和责任边界。',
+        ],
+      },
+      {
+        title: '功能如何落到工作流',
+        body: [
+          '经营分析先从五类固定视角进入：资金占用、周转效率、供需平衡、商品分层、临期残次。用户可以在统一口径下查看问题，再继续追问业务解释，而不是在不同报表之间反复切换。',
+          '合规问答采用知识库检索与受限回答；流程辅助则把临期预警、库存分析等高频动作沉淀为可订阅 Skill。自然语言负责提出意图，数据访问与查询执行仍经过语义适配、SQL 审阅和权限校验。',
+        ],
+        points: [
+          '数据不足、无权限或无法确认口径时，返回原因与下一步，而不是生成看似合理的结论。',
+          '审计链路保留查询与结果的可追溯信息，便于企业复核。',
+        ],
+      },
+      {
+        title: '验证与下一轮 P2',
+        body: [
+          '平台已推广至 6 家药企，完成经营分析、合规问答和流程辅助的初步客户验证；临期预警、库存分析等固定流程的处理时间缩短 50%。这些结果说明先收敛高频、标准化流程，比泛化问答更容易产生可验证价值。',
+          'P2 不急于扩展更多“万能能力”：跨企业的配置与权限模板、Skill 的订阅与效果回收闭环仍需在现有客户场景中继续验证，再决定是否产品化为通用模块。',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'ai-game-companion',
+    title: 'AI 游戏队友：多游戏受控协作系统',
+    shortTitle: 'AI 游戏队友',
+    subtitle: '让自然语言指令进入受限任务编排，再由游戏原生机制完成可验证的协作动作',
+    role: '产品定义 / AI 交互与任务闭环设计',
+    status: 'DST 与 Terraria Runtime 已接入验证',
+    theme: 'coral',
+    summary:
+      '面向生存、建造和沙盒游戏的单人玩家，把“下达指令—执行任务—结果反馈”做成安全可控的 AI 队友闭环，而不是把模型直接接管游戏操作。',
+    tags: ['多游戏架构', '任务状态机', '语音/文本指令', '游戏内验证'],
+    metrics: [
+      { label: '目标用户测试', value: '5 人', note: 'MVP 范围内测试' },
+      { label: '指令完成率', value: '80%', note: 'MVP 支持范围内' },
+      { label: '启动执行', value: '≤2s', note: '平均响应表现' },
+      { label: '已接入游戏', value: '2 款', note: 'DST 与 Terraria Runtime' },
+    ],
+    externalLinks: [{ label: '桌面端原型，暂不开放下载' }],
+    video: {
+      title: '游戏内任务演示待补充',
+      description: '建议展示：指令下达、任务状态、采集/交付、风险中断与结果核验。',
+    },
+    highlights: [
+      {
+        title: '模型只做受限规划',
+        description: '自然语言先被解析为受 schema 约束的高层目标；模型不能下发逐帧动作、任意代码或未注册技能。',
+        Icon: Workflow,
+      },
+      {
+        title: '跨游戏只共享稳定语义',
+        description: 'Shared Core 统一任务、取消、超时、日志与结果；Game Provider 和 Runtime 分别处理每款游戏的实体、寻路与安全规则。',
+        Icon: Boxes,
+      },
+      {
+        title: '结果以游戏权威状态为准',
+        description: '采集、交付、停止与失败都由 Runtime 返回可核验状态，模型不可自行宣称“已完成”。',
+        Icon: ClipboardCheck,
+      },
+      {
+        title: '把安全中断当作正常结果',
+        description: '缺工具、不可达、背包满、危险或模型不可用时，队友进入安全待命并说明原因，不影响游戏稳定性。',
+        Icon: Radar,
+      },
+    ],
+    sections: [
+      {
+        title: '从“会聊天”转成“能协作”',
+        body: [
+          '固定脚本队友能力有限，真人联机又有协作门槛。产品将核心体验收敛为玩家用文字或语音指挥队友，并持续看见任务是否开始、被什么阻塞、最终实际完成了什么。',
+          '最重要的设计取舍是：开放式 AI 理解与游戏内受控执行分层。模型负责意图、目标和必要澄清；确定性代码负责配方、移动、采集、制作、交付、安全与核验。',
+        ],
+      },
+      {
+        title: '第一个可验收闭环',
+        body: [
+          '在《饥荒联机版》中，资源准备、目标执行、物品交付、风险规避、取消/失败反馈和结果核验已跑通。以“收集木头并交付”为例，任务会检查工具、定位资源、执行采集、核验背包增量并完成交付，而不是只返回一句文本。',
+          '同一任务协议被接入 DST 和 Terraria：共享核心不强行抽象寻路、物理和战斗规则；各游戏 Runtime 只暴露已经验证的能力，从而避免跨游戏“看似相同、实际失真”的承诺。',
+        ],
+        points: [
+          '停止、超时和不可达是任务状态机的一部分，旧任务不会阻塞下一条安全任务。',
+          '模型或外部服务失效时，停止等本地安全控制仍可用。',
+        ],
+      },
+      {
+        title: '测试证据与 P2 边界',
+        body: [
+          '5 名目标用户的 MVP 测试中，范围内指令完成率为 80%，平均 2 秒内启动执行。真实游戏环境已验证 DST 的资源采集、交付、取消/失败反馈与结果核验，并完成 DST、Terraria 两款游戏的 Runtime 接入验证。',
+          'P2 明确不包含多 AI 编队、完整基地自动建设、Boss 战、跨世界恢复和无人审核的“自动学习”。先继续补足跟随、复杂障碍、背包满等边缘路径的真实回归，再扩大任务白名单。',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'zawudijiao',
     title: '杂物地窖：校园闲置信息平台的从 0 到 1 全栈产品设计',
     shortTitle: '杂物地窖',
@@ -214,6 +367,10 @@ export const cases: PortfolioCase[] = [
         label: '公网体验地址待补入',
       },
     ],
+    video: {
+      title: '产品演示待补充',
+      description: '将展示：浏览、发布、审核、联系方式延迟展示与下架管理的完整链路。',
+    },
     highlights: [
       {
         title: '用户定位',
